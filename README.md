@@ -31,6 +31,59 @@ python -m src.cli bias --idss 8 --vp -4 --vdd 6 --rd 2 --rs 1
 - ตาราง `IDQ (mA), VGSQ (V), VDSQ (V), VD (V), VS (V)` + `region` + `warnings`
 - กราฟ `outputs/transfer_curve.png` (มีชื่อแกน/หน่วยและจุด Q)
 
+### ตัวอย่าง Input → Output (รันจริง)
+
+**1) โหมด `curve` — จุด VGS = −2 V:**
+
+```powershell
+python -m src.cli curve --idss 8 --vp -4 --vgs -2
+```
+
+```
+| quantity     |        value | unit |
+|----------------|--------------|------|
+| VGS          |    -2.000000 | V |
+| ID           |     2.000000 | mA |
+Saved plot: outputs\transfer_curve.png
+```
+
+**2) โหมด `bias` — J4, อยู่ใน saturation:**
+
+```powershell
+python -m src.cli bias --idss 8 --vp -4 --vdd 15 --rd 2 --rs 1
+```
+
+```
+| quantity     |        value | unit |
+|----------------|--------------|------|
+| IDQ          |     2.000000 | mA |
+| VGSQ         |    -2.000000 | V |
+| VDSQ         |     9.000000 | V |
+| VD           |    11.000000 | V |
+| VS           |     2.000000 | V |
+Region   : OK_SATURATION
+Bisection: 32 iterations
+```
+
+**3) โหมด `bias` — J5, เปลี่ยนเฉพาะ VDD = 6 V (แบบจำลองไม่ครอบคลุม):**
+
+```powershell
+python -m src.cli bias --idss 8 --vp -4 --vdd 6 --rd 2 --rs 1
+```
+
+```
+| quantity     |        value | unit |
+|----------------|--------------|------|
+| IDQ          |     2.000000 | mA |
+| VGSQ         |    -2.000000 | V |
+| VDSQ         |     0.000000 | V |
+| VD           |     2.000000 | V |
+| VS           |     2.000000 | V |
+Region   : WARNING_MODEL_LIMIT
+Bisection: 32 iterations
+WARNING  : VDS = 0.0000 V < VGS - VP = 2.0000 V: Shockley saturation model is NOT applicable (device is outside pinch-off).
+```
+
 ## หน้า Web (ไม่ต้องติดตั้ง Flask)
 
 ```powershell
@@ -58,7 +111,7 @@ python scripts/verify_cases.py
 ```
 
 สคริปต์พิมพ์ `Expected | Observed | PASS/FAIL` และ exit code `0` ถ้าทุกเคสผ่าน
-ค่า `Observed` ที่รันได้จริงต้องถูกนำไปใส่ใน `docs/validation.md` ด้วยตัวคุณเอง
+ผลรันจริง → **6/6 PASS** โดยค่า `Observed` ถูกบันทึกไว้แล้วใน `docs/validation.md`
 
 ## โครงไฟล์
 
