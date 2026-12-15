@@ -31,6 +31,26 @@ python -m src.cli bias --idss 8 --vp -4 --vdd 6 --rd 2 --rs 1
 - ตาราง `IDQ (mA), VGSQ (V), VDSQ (V), VD (V), VS (V)` + `region` + `warnings`
 - กราฟ `outputs/transfer_curve.png` (มีชื่อแกน/หน่วยและจุด Q)
 
+## หน้า Web (ไม่ต้องติดตั้ง Flask)
+
+```powershell
+python -m src.web --port 8000
+```
+
+แล้วเปิด **http://127.0.0.1:8000** (กด Ctrl+C ที่หน้า terminal เพื่อหยุด)
+
+- เลือกแท็บ `Transfer Curve` หรือ `Self-Bias` ได้ (กดตัวอย่าง J1–J5 / error เพื่อใส่ค่าอัตโนมัติ)
+- ผลลัพธ์แสดงเป็นตารางมีหน่วย + **status badge** (`OK_SATURATION` / `WARNING_MODEL_LIMIT`)
+- กราฟ `ID (mA) vs VGS (V)` แสดงในหน้าเว็บเลย พร้อมจุด Q
+- input ผิดกฎ → ข้อความ `ERROR_INVALID_INPUT` แสดงในหน้า (HTTP 400)
+- **ไม่มี dependency เพิ่ม**: HTTP ใช้ stdlib `http.server`; ตัวเลขทุกตัวมาจาก `jfet_model.py` / `self_bias.py` ตัวเดียวกับ CLI
+
+ทดสอบ API แบบไม่เปิด browser:
+
+```powershell
+python scripts/smoke_web.py      # ต้องเปิด server ค้างไว้ก่อน → 8 requests, 0 failures
+```
+
 ## ตรวจ 6 เคส (J1–J6)
 
 ```powershell
@@ -49,9 +69,13 @@ jfet-analyzer/
 │   ├── jfet_model.py     # validate_parameters, transfer_current, transfer_curve, plot
 │   ├── self_bias.py      # solve_self_bias, check_region
 │   ├── cli.py            # argparse: curve | bias
+│   ├── web.py            # stdlib HTTP server + /api/curve, /api/bias
 │   └── __init__.py
-├── scripts/verify_cases.py
-├── docs/{ideas,design,validation}.md
+├── web/index.html        # หน้าเว็บ (HTML/CSS/JS ไฟล์เดียว)
+├── scripts/
+│   ├── verify_cases.py   # J1–J6 headless
+│   └── smoke_web.py      # ทดสอบ web API
+├── docs/{ideas,design,validation,architecture}.md/.svg/.png
 └── outputs/transfer_curve.png
 ```
 

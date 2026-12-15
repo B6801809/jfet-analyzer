@@ -103,13 +103,30 @@ flowchart TB
 | `self_bias.py` | `solve_self_bias` | `(vdd, rd, rs, idss, vp)` → `dict` |
 | | `check_region` | `(vds, vgs, vp, idq)` → `(region, warnings)` |
 | `cli.py` | `main` | `argv` → stdout/ตาราง + exit code |
+| `web.py` | `/api/curve`, `/api/bias` | JSON → JSON (rows, region, warnings, image) |
+
+### Web layer (เพิ่มหลัง Step 6 — ไม่เปลี่ยน core)
+
+```
+CLI (argv) ─┐
+            ├─→ jfet_model.py + self_bias.py  ← core เดียวกัน ไม่มีสมการซ้ำ
+Web (JSON) ─┘
+```
+
+`src/web.py` เป็น thin layer ใช้ stdlib `http.server` (ไม่ต้องลง Flask) แล้วส่งผลกลับเป็น JSON
+ให้ `web/index.html` แสดงตาราง/status badge/กราฟ — ทุกตัวเลขและข้อความ warning มาจาก core
+ตัวเดียวกับ CLI และ `verify_cases.py` จึงไม่มีโอกาสที่ Web จะคำนวณต่างจากเคสทดสอบ
+ทดสอบหน้าเว็บด้วย `python scripts/smoke_web.py` (8 requests ผ่าน) และตรวจ DOM จริงใน browser
+ทั้งสามทาง: J4 → `OK_SATURATION`, J5 → `WARNING_MODEL_LIMIT`, `VGS=+1` → `ERROR`
 
 ## 8. Design Decisions
 
 - **ทำไม bisection ไม่ใช้สูตรกำลังสอง:** `f(VGS) = IDSS(1−VGS/VP)² + VGS/RS` บน `[VP,0]` มี
   `f'(VGS) = −2·IDSS(1−VGS/VP)/VP + 1/RS > 0` ทุกจุด, `f(0)=IDSS>0`, `f(VP)=VP/RS<0`
   → รากเดียวและอยู่ในช่วงทางฟิสิกส์เสมอ ส่วนสูตรกำลังสองให้ 2 รากที่ต้องกรองเอง
-- **ทำไมเลือก CLI ไม่ทำ Web:** กันเวลาให้ Verification (180 นาที) และทำให้รัน 6 เคสอัตโนมัติได้
+- **ทำไม CLI มาก่อน Web:** กันเวลาให้ Verification (180 นาที) และทำให้รัน 6 เคสอัตโนมัติได้ก่อน
+  ภายหลังเพิ่ม Web เป็นชั้นนำเสนอแยกต่างหาก โดยห้ามเขียนสมการซ้ำ — Web เรียก core ตัวเดิม
+  (IMG/region/warning เหมือนกันทุกประการ) จึงไม่กระทบ `verify_cases.py`
 - **ทำไมหน่วยเดียว mA/kΩ/V:** ลดจุดผิดพลาดเรื่องหน่วย ตรงกับเคสทดสอบทั้งหมด
 - **เครื่องมือวาด Diagram:** Skill `diagram-design` ไม่ได้ติดตั้งใน session นี้ จึงใช้ Mermaid
   (source แก้ได้ใน markdown) + `docs/architecture.svg`/`architecture.png` (ภาพเปิดดูได้ทันที)

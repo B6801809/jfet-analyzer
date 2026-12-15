@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JFET Analyzer · N-channel DC</title>
+<style>
+  :root {
+    --navy:#0f3350; --teal:#07766e; --teal-soft:#e5f5f0;
+    --ink:#244a63; --muted:#5b7486; --line:#d3e0e8;
+    --warn:#a65a2c; --warn-soft:#fff4ea; --err:#8c2f26; --err-soft:#ffecec;
+    --bg:#f4f8fb;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+         font-family:Tahoma,"Segoe UI",Arial,sans-serif; line-height:1.5; }
+  header { background:var(--navy); color:#fff; padding:22px 28px 20px; }
+  header h1 { margin:0; font-size:24px; letter-spacing:.2px; }
+  header p { margin:6px 0 0; color:#aee2dd; font-size:13px; }
+  .units { display:inline-block; margin-top:10px; padding:5px 12px; border-radius:16px;
+           background:#1c5a7a; color:#d3efec; font-size:12px; }
+  main { max-width:1180px; margin:24px auto; padding:0 20px 40px;
+         display:grid; grid-template-columns:minmax(320px,400px) 1fr; gap:22px; align-items:start; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px;
+          box-shadow:0 3px 14px rgba(15,51,80,.07); padding:20px; }
+  .card h2 { margin:0 0 14px; font-size:17px; color:var(--navy); }
+  .tabs { display:flex; gap:8px; margin-bottom:18px; }
+  .tab { flex:1; padding:10px; border:1px solid var(--line); background:#f7fafc;
+         border-radius:8px; cursor:pointer; font-weight:700; color:var(--muted); }
+  .tab.active { background:var(--teal); border-color:var(--teal); color:#fff; }
+  label { display:block; margin:12px 0 4px; font-size:13px; font-weight:700; }
+  label small { font-weight:400; color:var(--muted); }
+  input, select { width:100%; padding:9px 10px; border:1px solid var(--line);
+                  border-radius:7px; font-size:14px; font-family:inherit; background:#fff; }
+  input:focus, select:focus { outline:2px solid #9ad9d1; border-color:var(--teal); }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .actions { margin-top:20px; display:grid; gap:10px; }
+  button.run { padding:12px; border:0; border-radius:8px; background:var(--navy);
+               color:#fff; font-size:15px; font-weight:700; cursor:pointer; }
+  button.run:hover { background:#164b70; }
+  .hint { font-size:12px; color:var(--muted); margin:10px 0 0; }
+  fieldset { border:0; border-top:1px dashed var(--line); padding:14px 0 0; margin:18px 0 0; }
+  legend { font-size:12px; color:var(--muted); padding:0 6px; }
+  .badge { display:inline-block; padding:6px 14px; border-radius:16px; font-size:13px; font-weight:700; }
+  .badge.ok { background:var(--teal-soft); color:var(--teal); }
+  .badge.warn { background:var(--warn-soft); color:var(--warn); }
+  .badge.err { background:var(--err-soft); color:var(--err); }
+  .badge.info { background:#eef3fa; color:var(--ink); }
+  .note { color:var(--muted); font-size:12px; margin:10px 0 0; }
+  table { width:100%; border-collapse:collapse; margin-top:14px; font-variant-numeric:tabular-nums; }
+  th, td { border-bottom:1px solid var(--line); padding:8px 6px; text-align:right; font-size:13px; }
+  th:first-child, td:first-child { text-align:left; }
+  th { color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.5px; }
+  #warnings { margin-top:12px; }
+  .check { margin:0 0 6px; padding:9px 12px; border-radius:7px; font-size:12.5px; font-weight:700; }
+  .check.ok { background:var(--teal-soft); color:var(--teal); }
+  .check.bad { background:var(--warn-soft); color:var(--warn); }
+  .warnline { margin:0 0 6px; padding:9px 12px; border-radius:7px;
+              background:var(--warn-soft); border-left:3px solid var(--warn);
+              color:var(--warn); font-size:12.5px; }
+  #plotWrap { margin-top:16px; border-top:1px dashed var(--line); padding-top:14px; }
+  #plot { width:100%; border:1px solid var(--line); border-radius:8px; }
+  footer { max-width:1180px; margin:0 auto; padding:0 20px 30px; color:var(--muted); font-size:12px; }
+  footer code { background:#e8eef3; padding:2px 5px; border-radius:4px; }
+  @media (max-width:850px) { main { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>JFET Analyzer · N-channel DC</h1>
+  <p>Transfer characteristic &amp; self-bias Q-point — ใช้โมดูลเดียวกับ CLI และ <code>verify_cases.py</code></p>
+  <span class="units">หน่วยที่ใช้: ID = mA · VGS / VP / VDD = V · R = kΩ</span>
+</header>
+
+<main>
+  <section class="card">
+    <h2>1 · เลือกโหมดและกรอกค่า</h2>
+    <div class="tabs">
+      <button class="tab active" data-mode="curve" type="button">Transfer Curve</button>
+      <button class="tab" data-mode="bias" type="button">Self-Bias</button>
+    </div>
+
+    <form id="form">
+      <div class="grid2">
+        <div><label for="idss">IDSS <small>(mA)</small></label><input id="idss" type="number" step="any" value="8"></div>
+        <div><label for="vp">VP <small>(V, ติดลบ)</small></label><input id="vp" type="number" step="any" value="-4"></div>
+      </div>
+
+      <div id="curveFields">
+        <div class="grid2">
+          <div><label for="vgs">VGS <small>(V, ไม่ใส่ก็ได้)</small></label><input id="vgs" type="number" step="any" placeholder="เช่น -2"></div>
+          <div><label for="points">จำนวนจุด <small>(≥ 2)</small></label><input id="points" type="number" step="1" value="201"></div>
+        </div>
+      </div>
+
+      <div id="biasFields" hidden>
+        <div class="grid2">
+          <div><label for="vdd">VDD <small>(V)</small></label><input id="vdd" type="number" step="any" value="15"></div>
+          <div><label for="rd">RD <small>(kΩ)</small></label><input id="rd" type="number" step="any" value="2"></div>
+        </div>
+        <div><label for="rs">RS <small>(kΩ)</small></label><input id="rs" type="number" step="any" value="1"></div>
+      </div>
+
+      <div class="actions">
+        <button class="run" type="submit">รันคำนวณ →</button>
+      </div>
+      <p class="hint" id="modeHint">โหมด curve: แสดง ID ที่ VGS ที่ระบุ + กราฟ (ใส่ VGS เพื่อติ๊กจุด Q)</p>
+    </form>
+
+    <fieldset>
+      <legend>ตัวอย่างจากใบงาน (กดเพื่อใส่ค่า)</legend>
+      <select id="preset">
+        <option value="">— เลือกเคส —</option>
+        <option value="j1">J1 · VGS = 0 → ID = 8 mA</option>
+        <option value="j2">J2 · VGS = VP → cutoff</option>
+        <option value="j3">J3 · VGS = −2 → ID = 2 mA</option>
+        <option value="j4">J4 · Self-bias VDD = 15 → OK</option>
+        <option value="j5">J5 · Self-bias VDD = 6 → WARNING</option>
+        <option value="err">Error · VGS = +1 ต้องถูกปฏิเสธ</option>
+      </select>
+    </fieldset>
+  </section>
+
+  <section class="card" id="result" hidden>
+    <h2>2 · ผลลัพธ์</h2>
+    <span class="badge info" id="badge">—</span>
+    <p class="note" id="note"></p>
+    <table>
+      <thead><tr><th>Quantity</th><th>Value</th><th>Unit</th></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <p class="note" id="iter"></p>
+    <div id="warnings"></div>
+    <div id="plotWrap" hidden>
+      <img id="plot" alt="กราฟ ID (mA) เทียบ VGS (V)">
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p><code>ID = IDSS(1 − VGS/VP)²</code> สำหรับ <code>VP ≤ VGS ≤ 0</code> ·
+     <code>VGS = −ID·RS</code> · <code>VDS = VDD − ID(RD+RS)</code> ·
+     saturation ต้อง <code>VDS ≥ VGS − VP</code></p>
+  <p>ข้อจำกัด: DC, N-channel, Shockley ideal model, IG ≈ 0, อุณหภูมิคงที่ — ไม่รองรับ AC / MOSFET / P-channel</p>
+</footer>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let currentMode = 'curve';
+
+function setMode(mode) {
+  currentMode = mode;
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+  $('curveFields').hidden = mode !== 'curve';
+  $('biasFields').hidden = mode !== 'bias';
+  $('modeHint').textContent = mode === 'curve'
+    ? 'โหมด curve: แสดง ID ที่ VGS ที่ระบุ + กราฟ (ใส่ VGS เพื่อติ๊กจุด Q)'
+    : 'โหมด bias: VGS ถูกคำนวณจาก VGS = −ID·RS — ไม่รับ VGS จากผู้ใช้';
+}
+
+document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+
+const presets = {
+  j1:  { mode:'curve', values:{ idss:8, vp:-4, vgs:0 } },
+  j2:  { mode:'curve', values:{ idss:8, vp:-4, vgs:-4 } },
+  j3:  { mode:'curve', values:{ idss:8, vp:-4, vgs:-2 } },
+  j4:  { mode:'bias',  values:{ idss:8, vp:-4, vdd:15, rd:2, rs:1 } },
+  j5:  { mode:'bias',  values:{ idss:8, vp:-4, vdd:6,  rd:2, rs:1 } },
+  err: { mode:'curve', values:{ idss:8, vp:-4, vgs:1 } }
+};
+$('preset').addEventListener('change', (e) => {
+  const p = presets[e.target.value];
+  if (!p) return;
+  setMode(p.mode);
+  Object.entries(p.values).forEach(([k, v]) => { if ($(k)) $(k).value = v; });
+});
+
+function clearResult() {
+  $('result').hidden = false;
+  $('badge').className = 'badge info';
+  $('badge').textContent = 'RUNNING…';
+  $('note').textContent = '';
+  $('tbody').replaceChildren();
+  $('iter').textContent = '';
+  $('warnings').replaceChildren();
+  $('plotWrap').hidden = true;
+}
+
+function showError(message) {
+  $('badge').className = 'badge err';
+  $('badge').textContent = 'ERROR';
+  $('note').textContent = '';
+  $('tbody').replaceChildren();
+  $('iter').textContent = '—';
+  const box = $('warnings');
+  box.replaceChildren();
+  const p = document.createElement('p');
+  p.className = 'warnline';
+  p.textContent = message;
+  box.appendChild(p);
+  $('plotWrap').hidden = true;
+}
+
+function render(d) {
+  $('badge').className = 'badge ' + (d.region === 'OK_SATURATION' ? 'ok' : d.region ? 'warn' : 'info');
+  $('badge').textContent = d.region || 'CURVE_OK';
+  $('note').textContent = d.note || '';
+
+  const tbody = $('tbody');
+  tbody.replaceChildren();
+  d.rows.forEach(([name, value, unit]) => {
+    const tr = document.createElement('tr');
+    [name, Number(value).toFixed(6), unit].forEach(text => {
+      const td = document.createElement('td');
+      td.textContent = text;
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+  $('iter').textContent = d.iterations == null ? '' : `${d.iterations} iterations (bisection)`;
+
+  const box = $('warnings');
+  box.replaceChildren();
+  if (d.check) {
+    const p = document.createElement('p');
+    p.className = 'check ' + (d.check.ok ? 'ok' : 'bad');
+    p.textContent = d.check.text + (d.check.ok ? '  ✓' : '  ✗');
+    box.appendChild(p);
+  }
+  (d.warnings || []).forEach(w => {
+    const p = document.createElement('p');
+    p.className = 'warnline';
+    p.textContent = '⚠ ' + w;
+    box.appendChild(p);
+  });
+
+  $('plot').src = d.image;
+  $('plotWrap').hidden = false;
+}
+
+$('form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  clearResult();
+  const fields = currentMode === 'curve'
+    ? ['idss', 'vp', 'vgs', 'points']
+    : ['idss', 'vp', 'vdd', 'rd', 'rs'];
+  const payload = {};
+  fields.forEach(k => {
+    const value = $(k).value.trim();
+    if (value !== '') payload[k] = value;
+  });
+  try {
+    const response = await fetch(currentMode === 'curve' ? '/api/curve' : '/api/bias', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+    render(data);
+  } catch (err) {
+    showError(err.message);
+  }
+});
+</script>
+</body>
+</html>
