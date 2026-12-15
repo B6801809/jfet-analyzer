@@ -64,7 +64,13 @@ Output: `idq (mA)`, `vgsq/vdsq/vd/vs (V)`,
 
 ![Architecture Diagram](architecture.svg)
 
-*ภาพที่ 1 · Data Flow ของ JFET-analyzer — Input → Validate → แยก Transfer / Self-Bias → Result + Warning → นักศึกษาตรวจ J1–J6*
+*ภาพที่ 1 · Data Flow ของ JFET-analyzer — CLI → Validate → แยก Transfer / Self-Bias → Plot / Region Check → Result + Status → ตรวจ J1–J6 · PNG สำหรับรายงาน: [architecture.png](architecture.png)*
+
+**อ่านภาพ:** พื้นที่เส้นประสีเขียวคือ **CORE** (`jfet_model.py`, `self_bias.py`) ที่ import ได้โดยไม่ต้องมี
+matplotlib จึงรัน `scripts/verify_cases.py` แบบ headless ได้ · **เส้นทึบ** = เส้นทางปกติ ·
+**เส้นประสีน้ำตาล** = เส้นทาง Warning เมื่อ `VDS < VGS − VP` (เคส J5: VDD = 6 V) ·
+ใน Self-Bias Solver ระบุเงื่อนไข bisection `f(VP) < 0, f(0) > 0, f′ > 0` ซึ่งรับประกันรากเดียว
+ในช่วง `[VP, 0]` (ไม่ต้องเลือกรากจากสูตรกำลังสอง)
 
 **เส้นทางข้อมูล:** CLI ส่ง arguments → `validate_parameters` ตรวจหน่วย/ช่วง/เครื่องหมาย ถ้าไม่ผ่าน
 → error พร้อมค่าและเหตุผล (exit 2) ถ้าผ่าน → แยก 2 ทาง: (1) `transfer_curve` → `plot_transfer_curve`
@@ -74,14 +80,16 @@ Output: `idq (mA)`, `vgsq/vdsq/vd/vs (V)`,
 
 ```mermaid
 flowchart LR
-  A[CLI args] --> B[validate_parameters]
-  B -->|invalid| E[Error + exit code ≠ 0]
-  B --> C[transfer_current / transfer_curve]
-  B --> D[solve_self_bias]
-  C --> F[plot → outputs/transfer_curve.png]
-  D --> G[check_region → region + warnings]
-  F --> H[Table + Plot + Status]
-  G --> H
+  A[CLI args: curve / bias] --> B[validate_parameters]
+  B -->|invalid| E[ERROR_INVALID_INPUT + exit 2]
+  B -->|valid| C[transfer_curve / transfer_current]
+  B -->|valid| D[solve_self_bias — bisection VP..0]
+  C --> F[plot_transfer_curve → PNG + Q]
+  D --> G[check_region: VDS ≥ VGS − VP ?]
+  F --> H[Result table + units]
+  G -->|OK_SATURATION| H
+  G -.->|WARNING_MODEL_LIMIT (J5)| H
+  H --> I[verify_cases.py J1–J6 → validation.md]
 ```
 
 | Module | Function | Input → Output |
@@ -102,7 +110,13 @@ flowchart LR
 - **ทำไมเลือก CLI ไม่ทำ Web:** กันเวลาให้ Verification (180 นาที) และทำให้รัน 6 เคสอัตโนมัติได้
 - **ทำไมหน่วยเดียว mA/kΩ/V:** ลดจุดผิดพลาดเรื่องหน่วย ตรงกับเคสทดสอบทั้งหมด
 - **เครื่องมือวาด Diagram:** Skill `diagram-design` ไม่ได้ติดตั้งใน session นี้ จึงใช้ Mermaid
-  (source แก้ได้ใน markdown) + `docs/architecture.svg` (ภาพเปิดดูได้ทันที) ตามที่ใบงานอนุญาต
+  (source แก้ได้ใน markdown) + `docs/architecture.svg`/`architecture.png` (ภาพเปิดดูได้ทันที)
+  ตามที่ใบงานอนุญาต
+- **ทำไม Diagram แยก Core band ออกจาก CLI:** เพื่อชี้ว่า `verify_cases.py` ตรวจ J1–J6 ได้โดยไม่ต้อง
+  import matplotlib หรือสร้างกราฟ (headless) ส่วน CLI เป็นเพียง thin layer ที่ parse args และพิมพ์ตาราง
+  — ทำให้การตรวจสอบไม่ขึ้นกับ UI และตรงกับหลักฐานใน `docs/validation.md`
+- **ทำไมแยกเส้นทาง Warning ออกจากเส้นทางปกติ:** เคส J5 (VDD ต่ำ) ต้องจบที่ `WARNING_MODEL_LIMIT`
+  ไม่ใช่ `OK_SATURATION`; Diagram จึงมีเส้นประแยกให้เห็นว่า "ผลลัพธ์ยังออก แต่คุณภาพลดลง"
 
 ## 9. Approval
 
