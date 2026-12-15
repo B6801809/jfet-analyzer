@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 640" role="img" aria-labelledby="arch-title arch-desc">
+  <title id="arch-title">JFET-analyzer architecture and data flow</title>
+  <desc id="arch-desc">CLI arguments pass through validation, then split into a transfer-curve branch and a self-bias branch. Invalid input goes to an error. Results become a table with units, a PNG plot, region and warnings, and are checked against J1-J6 by verify_cases.py.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="3.5" orient="auto">
+      <path d="M0 0L8 3.5L0 7Z" fill="#547087"/>
+    </marker>
+  </defs>
+
+  <rect width="1120" height="640" fill="#f7fafc"/>
+  <text x="28" y="32" font-family="Tahoma,Arial,sans-serif" font-size="21" font-weight="700" fill="#103658">Step 4 · JFET-analyzer Architecture / Data Flow</text>
+  <text x="28" y="53" font-family="Tahoma,Arial,sans-serif" font-size="14" fill="#486275">สอดคล้องกับ docs/design.md และโมดูลจริง · Canonical units: mA, kΩ, V</text>
+
+  <g stroke="#547087" stroke-width="2.2" fill="none" marker-end="url(#arrow)">
+    <path d="M200 130H250"/>
+    <path d="M355 170V220"/>
+    <path d="M460 120H485V105H510"/>
+    <path d="M460 150H485V245H510"/>
+    <path d="M760 105H810"/>
+    <path d="M760 245H810"/>
+    <path d="M945 150V350"/>
+    <path d="M945 290V350"/>
+    <path d="M945 430V490"/>
+  </g>
+
+  <g font-family="Tahoma,Arial,sans-serif" text-anchor="middle">
+    <rect x="30" y="90" width="170" height="80" rx="8" fill="#ffffff" stroke="#9ab6c5" stroke-width="2"/>
+    <text x="115" y="118" font-size="16" font-weight="700" fill="#103658">CLI args</text>
+    <text x="115" y="140" font-size="13" fill="#486275">curve | bias</text>
+    <text x="115" y="158" font-size="12" fill="#486275">--idss --vp --vdd ...</text>
+
+    <rect x="250" y="90" width="210" height="80" rx="8" fill="#ffffff" stroke="#9ab6c5" stroke-width="2"/>
+    <text x="355" y="118" font-size="16" font-weight="700" fill="#103658">Validate</text>
+    <text x="355" y="140" font-size="13" fill="#486275">validate_parameters()</text>
+    <text x="355" y="158" font-size="12" fill="#486275">units / ranges / sign</text>
+
+    <rect x="250" y="220" width="210" height="70" rx="8" fill="#ffecec" stroke="#a65a2c" stroke-width="2"/>
+    <text x="355" y="246" font-size="15" font-weight="700" fill="#74421e">ERROR_INVALID_INPUT</text>
+    <text x="355" y="266" font-size="12" fill="#74421e">value + reason, exit 2</text>
+
+    <rect x="510" y="60" width="250" height="90" rx="8" fill="#e5f5f0" stroke="#07766e" stroke-width="2"/>
+    <text x="635" y="88" font-size="16" font-weight="700" fill="#103658">Transfer Model</text>
+    <text x="635" y="110" font-size="13" fill="#486275">jfet_model.py</text>
+    <text x="635" y="128" font-size="12" fill="#486275">transfer_curve / transfer_current</text>
+    <text x="635" y="144" font-size="12" fill="#486275">Shockley in [VP, 0]</text>
+
+    <rect x="510" y="200" width="250" height="90" rx="8" fill="#e5f5f0" stroke="#07766e" stroke-width="2"/>
+    <text x="635" y="228" font-size="16" font-weight="700" fill="#103658">Self-Bias Solver</text>
+    <text x="635" y="250" font-size="13" fill="#486275">self_bias.py · bisection [VP, 0]</text>
+    <text x="635" y="268" font-size="12" fill="#486275">f = ID(VGS) + VGS/RS</text>
+    <text x="635" y="284" font-size="12" fill="#486275">VGS = −ID·RS (physical root)</text>
+
+    <rect x="810" y="60" width="270" height="90" rx="8" fill="#ffffff" stroke="#9ab6c5" stroke-width="2"/>
+    <text x="945" y="88" font-size="16" font-weight="700" fill="#103658">Plot</text>
+    <text x="945" y="110" font-size="13" fill="#486275">plot_transfer_curve()</text>
+    <text x="945" y="128" font-size="12" fill="#486275">ID (mA) vs VGS (V) + Q</text>
+    <text x="945" y="144" font-size="12" fill="#486275">outputs/transfer_curve.png</text>
+
+    <rect x="810" y="200" width="270" height="90" rx="8" fill="#fff4ea" stroke="#a65a2c" stroke-width="2"/>
+    <text x="945" y="228" font-size="16" font-weight="700" fill="#74421e">Region Check</text>
+    <text x="945" y="250" font-size="13" fill="#74421e">check_region()</text>
+    <text x="945" y="268" font-size="12" fill="#74421e">VDS ≥ VGS − VP ?</text>
+    <text x="945" y="284" font-size="12" fill="#74421e">region + warnings</text>
+
+    <rect x="810" y="350" width="270" height="80" rx="8" fill="#ffffff" stroke="#9ab6c5" stroke-width="2"/>
+    <text x="945" y="378" font-size="16" font-weight="700" fill="#103658">Result + Status</text>
+    <text x="945" y="400" font-size="12" fill="#486275">IDQ(mA) VGSQ(V) VDSQ(V)</text>
+    <text x="945" y="418" font-size="12" fill="#486275">VD, VS, region, warnings</text>
+
+    <rect x="510" y="490" width="570" height="100" rx="8" fill="#eef3fa" stroke="#94b7c8" stroke-width="2"/>
+    <text x="795" y="520" font-size="16" font-weight="700" fill="#103658">Student Verify · scripts/verify_cases.py</text>
+    <text x="795" y="544" font-size="13" fill="#486275">J1–J6 → Expected | Observed | PASS/FAIL</text>
+    <text x="795" y="566" font-size="12" fill="#486275">เทียบสมการมือ → docs/validation.md (Observed จากการรันจริงของนักศึกษา)</text>
+
+    <text x="365" y="205" font-size="12" fill="#a65a2c">invalid</text>
+    <text x="485" y="90" font-size="12" fill="#07766e">valid</text>
+  </g>
+</svg>
