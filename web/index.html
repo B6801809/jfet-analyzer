@@ -39,8 +39,6 @@
                color:#fff; font-size:15px; font-weight:700; cursor:pointer; }
   button.run:hover { background:#164b70; }
   .hint { font-size:12px; color:var(--muted); margin:10px 0 0; }
-  fieldset { border:0; border-top:1px dashed var(--line); padding:14px 0 0; margin:18px 0 0; }
-  legend { font-size:12px; color:var(--muted); padding:0 6px; }
   .badge { display:inline-block; padding:6px 14px; border-radius:16px; font-size:13px; font-weight:700; }
   .badge.ok { background:var(--teal-soft); color:var(--teal); }
   .badge.warn { background:var(--warn-soft); color:var(--warn); }
@@ -107,18 +105,6 @@
       <p class="hint" id="modeHint">โหมด curve: แสดง ID ที่ VGS ที่ระบุ + กราฟ (ใส่ VGS เพื่อติ๊กจุด Q)</p>
     </form>
 
-    <fieldset>
-      <legend>ตัวอย่างจากใบงาน (กดเพื่อใส่ค่า)</legend>
-      <select id="preset">
-        <option value="">— เลือกเคส —</option>
-        <option value="j1">J1 · VGS = 0 → ID = 8 mA</option>
-        <option value="j2">J2 · VGS = VP → cutoff</option>
-        <option value="j3">J3 · VGS = −2 → ID = 2 mA</option>
-        <option value="j4">J4 · Self-bias VDD = 15 → OK</option>
-        <option value="j5">J5 · Self-bias VDD = 6 → WARNING</option>
-        <option value="err">Error · VGS = +1 ต้องถูกปฏิเสธ</option>
-      </select>
-    </fieldset>
   </section>
 
   <section class="card" id="result" hidden>
@@ -159,21 +145,6 @@ function setMode(mode) {
 }
 
 document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
-
-const presets = {
-  j1:  { mode:'curve', values:{ idss:8, vp:-4, vgs:0 } },
-  j2:  { mode:'curve', values:{ idss:8, vp:-4, vgs:-4 } },
-  j3:  { mode:'curve', values:{ idss:8, vp:-4, vgs:-2 } },
-  j4:  { mode:'bias',  values:{ idss:8, vp:-4, vdd:15, rd:2, rs:1 } },
-  j5:  { mode:'bias',  values:{ idss:8, vp:-4, vdd:6,  rd:2, rs:1 } },
-  err: { mode:'curve', values:{ idss:8, vp:-4, vgs:1 } }
-};
-$('preset').addEventListener('change', (e) => {
-  const p = presets[e.target.value];
-  if (!p) return;
-  setMode(p.mode);
-  Object.entries(p.values).forEach(([k, v]) => { if ($(k)) $(k).value = v; });
-});
 
 function clearResult() {
   $('result').hidden = false;

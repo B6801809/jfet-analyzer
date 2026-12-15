@@ -39,7 +39,7 @@ python -m src.web --port 8000
 
 แล้วเปิด **http://127.0.0.1:8000** (กด Ctrl+C ที่หน้า terminal เพื่อหยุด)
 
-- เลือกแท็บ `Transfer Curve` หรือ `Self-Bias` ได้ (กดตัวอย่าง J1–J5 / error เพื่อใส่ค่าอัตโนมัติ)
+- เลือกแท็บ `Transfer Curve` หรือ `Self-Bias` แล้วกรอกค่า IDSS/VP (และ VGS หรือ VDD/RD/RS ตามโหมด)
 - ผลลัพธ์แสดงเป็นตารางมีหน่วย + **status badge** (`OK_SATURATION` / `WARNING_MODEL_LIMIT`)
 - กราฟ `ID (mA) vs VGS (V)` แสดงในหน้าเว็บเลย พร้อมจุด Q
 - input ผิดกฎ → ข้อความ `ERROR_INVALID_INPUT` แสดงในหน้า (HTTP 400)
