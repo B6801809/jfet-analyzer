@@ -64,32 +64,34 @@ Output: `idq (mA)`, `vgsq/vdsq/vd/vs (V)`,
 
 ![Architecture Diagram](architecture.svg)
 
-*ภาพที่ 1 · Data Flow ของ JFET-analyzer — CLI → Validate → แยก Transfer / Self-Bias → Plot / Region Check → Result + Status → ตรวจ J1–J6 · PNG สำหรับรายงาน: [architecture.png](architecture.png)*
+*ภาพที่ 1 · Execution Architecture (fork/join 2 โหมด) — 8 stage: INPUT → VALIDATE → Track A (TRANSFER → PLOT) / Track B (SELF-BIAS → REGION GATE) → REPORT → PROOF · PNG สำหรับรายงาน: [architecture.png](architecture.png)*
 
-**อ่านภาพ:** พื้นที่เส้นประสีเขียวคือ **CORE** (`jfet_model.py`, `self_bias.py`) ที่ import ได้โดยไม่ต้องมี
-matplotlib จึงรัน `scripts/verify_cases.py` แบบ headless ได้ · **เส้นทึบ** = เส้นทางปกติ ·
-**เส้นประสีน้ำตาล** = เส้นทาง Warning เมื่อ `VDS < VGS − VP` (เคส J5: VDD = 6 V) ·
-ใน Self-Bias Solver ระบุเงื่อนไข bisection `f(VP) < 0, f(0) > 0, f′ > 0` ซึ่งรับประกันรากเดียว
-ในช่วง `[VP, 0]` (ไม่ต้องเลือกรากจากสูตรกำลังสอง)
+**อ่านภาพ:** Diagram นี้เป็น **vertical fork/join** ไม่ใช่ pipeline แนวนอนแบบภาพตัวอย่างในใบงาน
+เพราะการตัดสินใจหลักของโปรเจกต์คือ *1 อินพุต → 1 ประตูตรวจ → 2 เส้นทางตามโหมด → รวมผลที่รายงาน → พิสูจน์ด้วย J1–J6*
 
-**เส้นทางข้อมูล:** CLI ส่ง arguments → `validate_parameters` ตรวจหน่วย/ช่วง/เครื่องหมาย ถ้าไม่ผ่าน
-→ error พร้อมค่าและเหตุผล (exit 2) ถ้าผ่าน → แยก 2 ทาง: (1) `transfer_curve` → `plot_transfer_curve`
-→ ไฟล์ PNG มีแกน/หน่วยและจุด Q; (2) `solve_self_bias` หารากด้วย bisection → `check_region`
-ตรวจ `VDS ≥ VGS − VP` → นำผลทั้งสองทางมารวมเป็นตารางมีหน่วย + region/warnings →
-`scripts/verify_cases.py` ตรวจ J1–J6 → นักศึกษาบันทึก Observed ลง `docs/validation.md`
+- **Stage 2 · VALIDATE เป็น shared gate** ของทั้งสองโหมด; ผิดกฎ → `ERROR_INVALID_INPUT` + exit 2 โดยไม่คำนวณต่อ
+  (ช่วงค่าที่รับและหน่วย mA/kΩ/V เขียนไว้ใน gate นี้)
+- **Track A (curve mode):** `transfer_curve` / `transfer_current` → `plot_transfer_curve` → `outputs/transfer_curve.png`
+- **Track B (bias mode):** `solve_self_bias` (bisection บน `[VP, 0]`, `f(VP)<0, f(0)>0, f′>0` → รากเดียว)
+  → `check_region` → chip `OK_SATURATION` หรือ `WARNING_MODEL_LIMIT` (เคส J5: VDD = 6 V)
+- **Stage 7 · REPORT** คือจุดรวม (join) ของทั้งสอง track เป็นตารางที่มีหน่วยทุกค่า
+- **Stage 8 · PROOF** นำเข้าเฉพาะ core modules จึงรัน `verify_cases.py` ตรวจ J1–J6 แบบ headless ได้
+
+**สิ่งที่ตั้งใจให้ต่างจากภาพที่ 3 ในใบงาน:** (1) แนวตั้ง + หมายเลข stage 1–8
+(2) แยก Track A/B ตามการตัดสินใจ 2 โหมด (3) Region Gate มี status chip สองสถานะชัดเจน
+(4) เขียน contract/units ไว้ใน validate gate (5) มี PROOF เป็น stage บังคับ ไม่ใช่กล่อง "Student Verify" ลอย ๆ
 
 ```mermaid
-flowchart LR
-  A[CLI args: curve / bias] --> B[validate_parameters]
-  B -->|invalid| E[ERROR_INVALID_INPUT + exit 2]
-  B -->|valid| C[transfer_curve / transfer_current]
-  B -->|valid| D[solve_self_bias — bisection VP..0]
-  C --> F[plot_transfer_curve → PNG + Q]
-  D --> G[check_region: VDS ≥ VGS − VP ?]
-  F --> H[Result table + units]
-  G -->|OK_SATURATION| H
-  G -.->|WARNING_MODEL_LIMIT (J5)| H
-  H --> I[verify_cases.py J1–J6 → validation.md]
+flowchart TB
+  S1["1 INPUT · curve | bias"] --> S2["2 VALIDATE · shared gate"]
+  S2 -->|invalid| E["ERROR_INVALID_INPUT → exit 2"]
+  S2 -->|valid| A3["3 TRANSFER · track A"]
+  S2 -->|valid| B4["4 SELF-BIAS · track B"]
+  A3 --> A5["5 PLOT → PNG"]
+  B4 --> B6["6 REGION GATE"]
+  A5 --> S7["7 REPORT · table + units"]
+  B6 --> S7
+  S7 --> S8["8 PROOF · J1–J6 → validation.md"]
 ```
 
 | Module | Function | Input → Output |
@@ -112,11 +114,14 @@ flowchart LR
 - **เครื่องมือวาด Diagram:** Skill `diagram-design` ไม่ได้ติดตั้งใน session นี้ จึงใช้ Mermaid
   (source แก้ได้ใน markdown) + `docs/architecture.svg`/`architecture.png` (ภาพเปิดดูได้ทันที)
   ตามที่ใบงานอนุญาต
-- **ทำไม Diagram แยก Core band ออกจาก CLI:** เพื่อชี้ว่า `verify_cases.py` ตรวจ J1–J6 ได้โดยไม่ต้อง
-  import matplotlib หรือสร้างกราฟ (headless) ส่วน CLI เป็นเพียง thin layer ที่ parse args และพิมพ์ตาราง
-  — ทำให้การตรวจสอบไม่ขึ้นกับ UI และตรงกับหลักฐานใน `docs/validation.md`
-- **ทำไมแยกเส้นทาง Warning ออกจากเส้นทางปกติ:** เคส J5 (VDD ต่ำ) ต้องจบที่ `WARNING_MODEL_LIMIT`
-  ไม่ใช่ `OK_SATURATION`; Diagram จึงมีเส้นประแยกให้เห็นว่า "ผลลัพธ์ยังออก แต่คุณภาพลดลง"
+- **ทำไมรูปแบบ Diagram ต่างจากภาพที่ 3 ในใบงาน:** ใช้แนวตั้ง + หมายเลข stage 1–8 และแยก
+  Track A/B ตามการตัดสินใจเรื่อง 2 โหมดของฉันเอง (ภาพในใบงานเป็น pipeline แนวนอน 5 กล่องเดียว)
+  ทำให้เห็นทันทีว่า `vgs` อยู่ใน Track A เท่านั้น และ Track B ต้องผ่าน Region Gate ก่อนรายงานผล
+- **ทำไมแยกสถานะ OK/WARNING ในภาพ:** เคส J5 (VDD ต่ำ) ต้องจบที่ `WARNING_MODEL_LIMIT`
+  ไม่ใช่ `OK_SATURATION`; chip สองสถานะทำให้เห็นว่า "ผลลัพธ์ยังออก แต่ความน่าเชื่อถือลดลง"
+- **ทำไม PROOF เป็น stage แยก:** `verify_cases.py` นำเข้าเฉพาะ core modules (`jfet_model`, `self_bias`)
+  จึงรัน J1–J6 ได้ headless ไม่ต้องมี matplotlib หรือ CLI — หลักฐานใน `docs/validation.md`
+  จึงไม่ขึ้นกับ UI
 
 ## 9. Approval
 
